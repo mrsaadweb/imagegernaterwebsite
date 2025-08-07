@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artomind - AI Image Generation Dashboard</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Poppins & Orbitron -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* --- Base Styles & Fonts --- */
+        body {
+            background-color: #0A090F; /* Darker, richer background */
+            color: #E0E0E0;
+            font-family: 'Poppins', sans-serif;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 25% 25%, rgba(124, 58, 237, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, rgba(168, 85, 247, 0.15) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+
+        /* --- Enhanced Glassmorphism & Glow Effects --- */
+        .glass-card {
+            background: rgba(22, 21, 38, 0.4); /* Subtle purple tint */
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        .glass-card:hover:not(.no-hover) {
+            border-color: rgba(192, 132, 252, 0.7); /* Softer purple glow */
+            transform: translateY(-6px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 0 15px rgba(168, 85, 247, 0.3);
+        }
+        .btn-glow {
+            position: relative;
+            transition: all 0.3s ease;
+            background: linear-gradient(45deg, #7c3aed, #a855f7); /* Vibrant purple gradient */
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+        }
+        .btn-glow:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 0 25px rgba(168, 85, 247, 0.6);
+            border-color: rgba(168, 85, 247, 0.6);
+        }
+        .btn-glow:active {
+            transform: translateY(1px);
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
+        }
+        .btn-glow:disabled {
+            background: #374151;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* --- Modern Input Field Styles --- */
+        .input-field {
+            background-color: rgba(10, 9, 15, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #a855f7;
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.3);
+        }
+
+        /* --- Page & Sidebar Transitions --- */
+        .sidebar {
+            transition: transform 0.3s ease-in-out;
+        }
+        .page-content {
+            display: none;
+            animation: fadeInPage 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .page-content.active { display: block; }
+        @keyframes fadeInPage {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* --- Active Sidebar Link Style --- */
+        .sidebar-link.active {
+            background-color: rgba(168, 85, 247, 0.2);
+            color: #d8b4fe; /* light purple text */
+            box-shadow: inset 3px 0 0 0 #a855f7;
+        }
+
+        /* --- Custom UI Component Styles --- */
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loader { animation: spin 1s linear infinite; }
+        
+        #image-placeholder::before {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 80px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' class='lucide lucide-image-down'%3E%3Cpath d='M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21'/%3E%3Cpath d='m14 19.5 3 3 3-3'/%3E%3Cpath d='M17 22.5V14'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3C/svg%3E");
+            background-size: 60%;
+            background-repeat: no-repeat;
+            background-position: center;
+            opacity: 0.5;
+        }
+
+        /* Aspect Ratio Buttons */
+        .control-btn { 
+            transition: all 0.2s ease-in-out; 
+            position: relative;
+            overflow: hidden;
+        }
+        .control-btn.active {
+            background-color: rgba(168, 85, 247, 0.3);
+            color: white;
+            border-color: #a855f7;
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.3);
+        }
+        .control-btn.active::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #7c3aed, #a855f7);
+        }
+        
+        /* --- Pricing Page Animations --- */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .pricing-card {
+            animation: fadeInUp 0.5s ease-out forwards;
+            opacity: 0; /* Start hidden */
+        }
+        .highlighted-plan {
+             box-shadow: 0 0 35px rgba(168, 85, 247, 0.3), 0 0 15px rgba(168, 85, 247, 0.2);
+        }
+        
+        /* Pulse animation for decorative elements */
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.7; }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+    </style>
+</head>
+<body class="flex min-h-screen relative">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar w-64 bg-black/50 border-r border-white/10 flex-shrink-0 flex flex-col p-4 fixed inset-y-0 left-0 z-40 transform -translate-x-full md:relative md:translate-x-0 overflow-hidden">
+        <!-- Decorative elements -->
+        <div class="absolute -top-24 -left-24 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl animate-pulse-slow"></div>
+        <div class="absolute bottom-24 -right-24 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl animate-pulse-slow" style="animation-delay: 2s;"></div>
+        
+        <!-- Logo -->
+        <div class="flex items-center space-x-3 text-white text-2xl font-bold font-orbitron px-2 mb-12 relative z-10">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-purple-400 group-hover:scale-110 transition-transform duration-300"><path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2"/><path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2"/><path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2"/></svg>
+            <span class="bg-gradient-to-r from-indigo-400 to-purple-500 bg-clip-text text-transparent hover:scale-105 transition-transform duration-300">Artomind</span>
+        </div>
+
+        <!-- Navigation -->
+        <nav id="sidebar-nav" class="flex flex-col space-y-2 relative z-10">
+            <a href="#generator" data-page="generator" class="sidebar-link flex items-center space-x-3 py-3 px-4 rounded-lg transition-all duration-300 hover:bg-white/5 hover:scale-105 hover:translate-x-1 group">
+                <i data-lucide="wand-2" class="text-purple-400 group-hover:text-purple-300"></i>
+                <span class="group-hover:text-white">Generator</span>
+            </a>
+            <a href="#pricing" data-page="pricing" class="sidebar-link flex items-center space-x-3 py-3 px-4 rounded-lg text-gray-400 transition-all duration-300 hover:bg-white/5 hover:scale-105 hover:translate-x-1 group">
+                <i data-lucide="gem" class="text-purple-400 group-hover:text-purple-300"></i>
+                <span class="group-hover:text-white">Pricing</span>
+            </a>
+            <a href="#history" data-page="history" class="sidebar-link flex items-center space-x-3 py-3 px-4 rounded-lg text-gray-400 transition-all duration-300 hover:bg-white/5 hover:scale-105 hover:translate-x-1 group">
+                <i data-lucide="history" class="text-purple-400 group-hover:text-purple-300"></i>
+                <span class="group-hover:text-white">History</span>
+            </a>
+            <a href="#settings" data-page="settings" class="sidebar-link flex items-center space-x-3 py-3 px-4 rounded-lg text-gray-400 transition-all duration-300 hover:bg-white/5 hover:scale-105 hover:translate-x-1 group">
+                <i data-lucide="settings" class="text-purple-400 group-hover:text-purple-300"></i>
+                <span class="group-hover:text-white">Settings</span>
+            </a>
+        </nav>
+
+        <!-- User Profile & Logout -->
+        <div class="mt-auto relative z-10">
+            <div class="border-t border-white/10 pt-4">
+                <div class="glass-card p-3 rounded-xl flex items-center space-x-3 mb-4 hover:border-purple-500/30 transition-all duration-300">
+                    <img id="user-avatar" src="https://placehold.co/40x40/7c3aed/ffffff?text=U" class="w-12 h-12 rounded-full border-2 border-purple-400/50 shadow-lg shadow-purple-500/20" alt="User avatar">
+                    <div>
+                        <p id="user-name" class="font-semibold text-white bg-gradient-to-r from-indigo-400 to-purple-500 bg-clip-text text-transparent">Guest User</p>
+                        <p id="user-plan" class="text-sm text-purple-300">Free Plan</p>
+                    </div>
+                </div>
+                <button id="logout-button" class="w-full flex items-center justify-center space-x-2 py-3 px-4 rounded-lg text-gray-300 bg-white/5 hover:bg-red-500/20 hover:text-red-400 transition-all duration-300 hover:scale-105 group border border-white/5 hover:border-red-500/30">
+                    <i data-lucide="log-out" class="w-5 h-5 group-hover:rotate-12 transition-transform duration-300"></i>
+                    <span class="font-medium">Logout</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Mobile Overlay -->
+    <div id="overlay" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden"></div>
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-1">
+        <!-- Mobile Header -->
+        <header class="md:hidden sticky top-0 bg-[#0A090F]/80 backdrop-blur-sm z-20 p-4 flex items-center justify-between border-b border-white/10 shadow-lg">
+            <a href="#" class="flex items-center space-x-2 text-xl font-bold font-orbitron group">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-purple-400 group-hover:scale-110 transition-transform duration-300"><path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2"/><path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2"/><path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2"/></svg>
+                <span class="bg-gradient-to-r from-indigo-400 to-purple-500 bg-clip-text text-transparent">Artomind</span>
+            </a>
+            <button id="menu-btn" class="text-white p-2 rounded-lg hover:bg-white/10 transition-colors duration-300 active:scale-95">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </header>
+
+        <main class="p-4 sm:p-6 md:p-10">
+            <!-- Generator Page Content -->
+            <div id="generator-page" class="page-content">
+                <div class="w-full max-w-5xl mx-auto">
+                    <header class="mb-10">
+                        <h1 class="text-3xl sm:text-4xl font-bold font-orbitron text-white">AI Image Generator</h1>
+                        <p class="text-gray-400 mt-2">Transform your ideas into visual reality with the power of AI.</p>
+                    </header>
+
+                    <div class="glass-card rounded-2xl shadow-2xl p-4 sm:p-6 md:p-8 border-t border-purple-500/30">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <!-- Left Side: Controls -->
+                            <div class="lg:col-span-1 space-y-6">
+                                <div>
+                                    <label for="prompt-input" class="block mb-3 text-lg font-medium text-gray-200 flex items-center">
+                                        <span class="flex items-center justify-center w-7 h-7 rounded-full bg-purple-600 text-white mr-2 text-sm font-bold">1</span>
+                                        <span>Describe Your Vision</span>
+                                    </label>
+                                    <textarea id="prompt-input" rows="5" class="input-field w-full rounded-lg p-4 text-gray-200 placeholder-gray-500 focus:ring-2 focus:ring-purple-500/50" placeholder="e.g., A cinematic shot of a raccoon in a library, surrounded by glowing books..."></textarea>
+                                    <p class="text-xs text-gray-400 mt-2">Be descriptive for better results. Include details about style, mood, lighting, and composition.</p>
+                                </div>
+                                <div>
+                                    <label class="block mb-3 text-lg font-medium text-gray-200 flex items-center">
+                                        <span class="flex items-center justify-center w-7 h-7 rounded-full bg-purple-600 text-white mr-2 text-sm font-bold">2</span>
+                                        <span>Select Aspect Ratio</span>
+                                    </label>
+                                    <div id="aspect-ratio-selector" class="grid grid-cols-3 gap-2 sm:gap-3">
+                                        <button data-ratio="1:1" class="control-btn active bg-white/5 border border-white/20 rounded-lg py-3 px-3 flex flex-col items-center justify-center hover:bg-white/10 transition-all">
+                                            <i data-lucide="square" class="w-6 h-6 mb-1"></i><span class="text-sm">Square</span>
+                                            <span class="text-xs text-gray-400 mt-1">1:1</span>
+                                        </button>
+                                        <button data-ratio="2:3" class="control-btn bg-white/5 border border-white/20 rounded-lg py-3 px-3 flex flex-col items-center justify-center hover:bg-white/10 transition-all">
+                                            <i data-lucide="rectangle-vertical" class="w-6 h-6 mb-1"></i><span class="text-sm">Portrait</span>
+                                            <span class="text-xs text-gray-400 mt-1">2:3</span>
+                                        </button>
+                                        <button data-ratio="3:2" class="control-btn bg-white/5 border border-white/20 rounded-lg py-3 px-3 flex flex-col items-center justify-center hover:bg-white/10 transition-all">
+                                            <i data-lucide="rectangle-horizontal" class="w-6 h-6 mb-1"></i><span class="text-sm">Landscape</span>
+                                            <span class="text-xs text-gray-400 mt-1">3:2</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block mb-3 text-lg font-medium text-gray-200 flex items-center">
+                                        <span class="flex items-center justify-center w-7 h-7 rounded-full bg-purple-600 text-white mr-2 text-sm font-bold">3</span>
+                                        <span>Generate Your Image</span>
+                                    </label>
+                                    <button id="generate-btn" class="w-full btn-glow text-white font-bold py-4 px-8 rounded-full flex items-center justify-center text-lg shadow-lg">
+                                        <i data-lucide="sparkles" class="w-5 h-5 mr-2"></i>
+                                        <span id="btn-text">Generate Image</span>
+                                        <i id="loader-icon" data-lucide="loader-2" class="loader w-5 h-5 ml-3 hidden"></i>
+                                    </button>
+                                    <p class="text-xs text-gray-400 mt-2 text-center">Click to generate a unique AI image based on your prompt</p>
+                                </div>
+                            </div>
+                            <!-- Right Side: Image Result -->
+                            <div class="lg:col-span-2">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h3 class="text-lg font-medium text-gray-200">Image Preview</h3>
+                                    <div class="text-sm text-purple-300 flex items-center">
+                                        <i data-lucide="sparkles" class="w-4 h-4 mr-1"></i>
+                                        <span>AI Generated</span>
+                                    </div>
+                                </div>
+                                <div id="error-message" class="hidden text-center bg-red-900/50 border border-red-500 text-red-300 px-4 py-3 rounded-lg mb-4"></div>
+                                <div class="w-full aspect-square bg-black/30 rounded-xl flex items-center justify-center border-2 border-dashed border-white/20 relative overflow-hidden shadow-lg">
+                                    <img id="result-image" src="" alt="Generated Image" class="w-full h-full object-contain transition-opacity duration-500 opacity-0"/>
+                                    <div id="image-placeholder" class="absolute inset-0 flex items-center justify-center flex-col text-gray-500">
+                                        <div class="w-16 h-16 mb-4 opacity-30">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                                        </div>
+                                        <p class="mt-2">Your generated image will appear here</p>
+                                        <p class="text-xs mt-1 max-w-xs text-center">Enter a detailed prompt and click Generate</p>
+                                    </div>
+                                </div>
+                                <div class="flex justify-center mt-4 space-x-3">
+                                    <a id="download-btn" href="#" download="artomind-image.png" class="hidden w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-full flex items-center justify-center transition-all duration-300 ease-in-out shadow-lg">
+                                        <i data-lucide="download" class="w-5 h-5 mr-2"></i>
+                                        <span>Download Image</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pricing Page Content -->
+            <div id="pricing-page" class="page-content">
+                 <div class="w-full max-w-6xl mx-auto">
+                    <header class="mb-12 text-center">
+                        <h1 class="text-4xl font-bold font-orbitron text-white">Find the Perfect Plan</h1>
+                        <p class="text-gray-400 mt-2 max-w-2xl mx-auto">Start for free and scale up as you grow. Choose a plan that fits your creative needs.</p>
+                    </header>
+                    <div class="grid lg:grid-cols-3 gap-8 items-center">
+                        <!-- Free Plan -->
+                        <div class="pricing-card glass-card p-8 rounded-2xl flex flex-col no-hover h-full" style="animation-delay: 0s;">
+                            <h3 class="text-2xl font-bold mb-2 text-white">Free</h3>
+                            <p class="text-5xl font-orbitron mb-4">$0<span class="text-lg font-sans text-gray-400">/mo</span></p>
+                            <p class="text-gray-400 mb-6 flex-grow">For hobbyists and those just getting started.</p>
+                            <ul class="space-y-4 text-left mb-8"><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-3 shrink-0"></i>50 Generations / Day</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-3 shrink-0"></i>Access to Basic Models</li><li class="flex items-center"><i data-lucide="x" class="w-5 h-5 text-red-500 mr-3 shrink-0"></i>Private Generations</li><li class="flex items-center"><i data-lucide="x" class="w-5 h-5 text-red-500 mr-3 shrink-0"></i>No Commercial License</li></ul>
+                            <a href="#" class="mt-auto w-full inline-block bg-white/80 text-black font-semibold py-3 px-4 rounded-lg transition-transform hover:scale-105 text-center">Current Plan</a>
+                        </div>
+                        <!-- Pro Plan (Highlighted) -->
+                        <div class="pricing-card glass-card p-8 rounded-2xl border-2 border-purple-500 flex flex-col relative overflow-hidden no-hover transform scale-105 highlighted-plan" style="animation-delay: 0.2s;">
+                            <div class="absolute top-0 -translate-y-1/2 left-1/2 -translate-x-1/2 bg-purple-600 text-white px-4 py-1 rounded-full text-sm font-bold shadow-lg">Most Popular</div>
+                            <h3 class="text-2xl font-bold mb-2 text-white">Pro</h3>
+                            <p class="text-5xl font-orbitron mb-4">$12<span class="text-lg font-sans text-gray-400">/mo</span></p>
+                            <p class="text-gray-400 mb-6 flex-grow">For professionals and power users who need more.</p>
+                            <ul class="space-y-4 text-left mb-8"><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-3 shrink-0"></i>8,500 Generations / Month</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-3 shrink-0"></i>Access to All Premium Models</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-3 shrink-0"></i>Private Generations</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-3 shrink-0"></i>Full Commercial License</li></ul>
+                            <a href="#" id="paypal-pro-button" class="mt-auto w-full inline-block btn-glow text-white font-semibold py-3 px-4 rounded-lg text-center">Upgrade to Pro</a>
+                        </div>
+                        <!-- Enterprise Plan -->
+                        <div class="pricing-card glass-card p-8 rounded-2xl flex flex-col no-hover h-full" style="animation-delay: 0.4s;">
+                            <h3 class="text-2xl font-bold mb-2 text-white">Enterprise</h3>
+                            <p class="text-5xl font-orbitron mb-4">Custom</p>
+                            <p class="text-gray-400 mb-6 flex-grow">For large teams and businesses with custom needs.</p>
+                            <ul class="space-y-4 text-left mb-8"><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-3 shrink-0"></i>Unlimited Generations</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-3 shrink-0"></i>Custom Model Training</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-3 shrink-0"></i>Dedicated API Access</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-3 shrink-0"></i>Priority Support</li></ul>
+                            <a href="#" id="paypal-enterprise-button" class="mt-auto w-full inline-block bg-white/80 text-black font-semibold py-3 px-4 rounded-lg transition-transform hover:scale-105 text-center">Buy Enterprise</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Page Content -->
+            <div id="history-page" class="page-content">
+                <div class="w-full max-w-7xl mx-auto">
+                    <header class="mb-10">
+                        <h1 class="text-4xl font-bold font-orbitron text-white">Generation History</h1>
+                        <p class="text-gray-400 mt-2">View and revisit all your previous creations.</p>
+                    </header>
+                    <div id="history-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        <!-- History images will be loaded here -->
+                    </div>
+                     <div id="no-history-message" class="hidden text-center py-16 glass-card rounded-2xl">
+                        <i data-lucide="image-off" class="w-24 h-24 mx-auto text-gray-500"></i>
+                        <h3 class="text-2xl font-bold mt-4">No History Yet</h3>
+                        <p class="text-gray-500 mt-2">Start creating images in the generator, and they will appear here.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Page Content -->
+            <div id="settings-page" class="page-content">
+                <div class="w-full max-w-3xl mx-auto">
+                    <header class="mb-10">
+                        <h1 class="text-4xl font-bold font-orbitron text-white">Account Settings</h1>
+                        <p class="text-gray-400 mt-2">Manage your personal details and account preferences.</p>
+                    </header>
+                    <div class="glass-card rounded-2xl shadow-2xl p-8 no-hover space-y-8">
+                        <!-- User Profile Section -->
+                        <div class="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-6">
+                            <img id="settings-avatar" src="https://placehold.co/96x96/7c3aed/ffffff?text=U" class="w-24 h-24 rounded-full border-4 border-purple-400/50" alt="User avatar">
+                            <div class="text-center sm:text-left">
+                                <h3 id="settings-name" class="text-2xl font-bold text-white">Guest User</h3>
+                                <p id="settings-email" class="text-gray-400">guest@example.com</p>
+                            </div>
+                        </div>
+                        
+                        <!-- User ID Section -->
+                        <div class="border-t border-white/10 pt-6">
+                             <label class="block text-lg font-medium text-gray-200 mb-2">User ID</label>
+                             <p class="text-sm text-gray-500 mb-3">Your unique identifier for this application.</p>
+                             <p id="settings-userid" class="input-field w-full rounded-lg p-3 text-gray-400 select-all break-all">Loading...</p>
+                        </div>
+                        
+                        <!-- API Configuration section has been removed as requested -->
+                        
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, query, serverTimestamp, onSnapshot, orderBy, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Configuration ---
+        // This configuration is used as a fallback if the global __firebase_config is not available.
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "AIzaSyDon-oq9ABaUI9DQlfCqxj16VRynD196jY",
+            authDomain: "saad-7583c.firebaseapp.com",
+            projectId: "saad-7583c",
+            storageBucket: "saad-7583c.appspot.com",
+            messagingSenderId: "866636864350",
+            appId: "1:866636864350:web:d7e6f8g9h0i1j2k3l4m5n6o7p8"
+        };
+        
+        // Store the API key for real-time data access
+        const realtimeApiKey = "AIzaSyDon-oq9ABaUI9DQlfCqxj16VRynD196jY";
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'artomind-app-dev';
+
+        // --- Firebase Initialization ---
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        // Enable offline persistence for real-time data
+        enableIndexedDbPersistence(db)
+            .then(() => {
+                console.log("Firestore persistence enabled for real-time data");
+            })
+            .catch((err) => {
+                console.warn("Firestore persistence could not be enabled:", err.code);
+            });
+        let currentUserId = null;
+
+        // --- Authentication Logic ---
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                console.log("User is signed in:", currentUserId);
+                const displayName = user.displayName || user.email || 'User';
+                const photoURL = user.photoURL || `https://placehold.co/96x96/7c3aed/ffffff?text=${displayName.charAt(0)}`;
+                
+                document.getElementById('user-name').textContent = displayName;
+                document.getElementById('user-avatar').src = photoURL.replace('150', '40');
+                
+                handleLocationChange();
+
+            } else {
+                console.log("No user signed in. Attempting anonymous sign-in or using custom token.");
+            }
+        });
+        
+        // --- Initial Sign In ---
+        (async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    // Try anonymous sign-in and handle potential errors
+                    try {
+                        await signInAnonymously(auth);
+                    } catch (anonError) {
+                        console.warn("Anonymous sign-in failed, proceeding without authentication:", anonError);
+                        // Set a temporary user ID to allow basic functionality
+                        currentUserId = 'temp-' + Math.random().toString(36).substring(2, 15);
+                        handleLocationChange();
+                    }
+                }
+            } catch (error) {
+                console.error("Authentication failed:", error);
+                // Don't replace the entire body, just show an error message
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'fixed top-0 left-0 right-0 bg-red-600 text-white p-4 text-center';
+                errorDiv.textContent = 'Authentication error occurred. Some features may be limited.';
+                document.body.prepend(errorDiv);
+            }
+        })();
+
+        // --- Logout Button ---
+        document.getElementById('logout-button').addEventListener('click', () => {
+            signOut(auth).then(() => {
+                console.log("User logged out.");
+                // Redirect to home page instead of showing a message
+                window.location.href = 'index.html';
+            }).catch((error) => {
+                console.error('Logout Error', error);
+            });
+        });
+
+        // --- Firestore Functions ---
+        window.saveGeneration = async (prompt, imageUrl) => {
+            if (!currentUserId) {
+                console.log("Not saving generation - no user ID available");
+                return;
+            }
+            try {
+                // Check if we're using a temporary ID (not authenticated)
+                if (currentUserId.startsWith('temp-')) {
+                    // Store in localStorage instead of Firestore
+                    const localHistory = JSON.parse(localStorage.getItem('artomind-history') || '[]');
+                    const newItem = {
+                        prompt: prompt,
+                        imageUrl: imageUrl,
+                        createdAt: new Date().toISOString()
+                    };
+                    // Add to beginning of array instead of end
+                    localHistory.unshift(newItem);
+                    // Keep only the last 20 items instead of 10
+                    if (localHistory.length > 20) localHistory.pop();
+                    localStorage.setItem('artomind-history', JSON.stringify(localHistory));
+                    console.log("Generation saved to local storage");
+                    
+                    // If we're currently on the history page, update the display immediately
+                    if (window.location.hash === '#history') {
+                        window.loadHistory();
+                    }
+                } else {
+                    // Enhanced Firestore save with real-time API key
+                    const docRef = await addDoc(collection(db, `artifacts/${appId}/users/${currentUserId}/generations`), {
+                        prompt: prompt,
+                        imageUrl: imageUrl,
+                        createdAt: serverTimestamp(),
+                        apiKey: realtimeApiKey // Store the API key reference for real-time data
+                    });
+                    console.log("Generation saved with ID: ", docRef.id);
+                }
+            } catch (e) {
+                console.error("Error saving generation: ", e);
+            }
+        };
+
+        window.loadHistory = async () => {
+            if (!currentUserId) return;
+            const historyGrid = document.getElementById('history-grid');
+            const noHistoryMessage = document.getElementById('no-history-message');
+            historyGrid.innerHTML = '<div class="text-center col-span-full p-8">Loading history...</div>';
+            
+            try {
+                let historyItems = [];
+                let unsubscribe = null;
+                
+                // Check if we're using a temporary ID (not authenticated)
+                if (currentUserId.startsWith('temp-')) {
+                    // Load from localStorage
+                    const localHistory = JSON.parse(localStorage.getItem('artomind-history') || '[]');
+                    historyItems = localHistory.map(item => ({
+                        ...item,
+                        createdAt: { toMillis: () => new Date(item.createdAt).getTime() }
+                    }));
+                    renderHistoryItems(historyItems);
+                } else {
+                    // Load from Firestore with real-time updates
+                    const historyRef = collection(db, `artifacts/${appId}/users/${currentUserId}/generations`);
+                    const q = query(historyRef, orderBy('createdAt', 'desc'));
+                    
+                    // Set up real-time listener
+                    unsubscribe = onSnapshot(q, (querySnapshot) => {
+                        historyItems = [];
+                        querySnapshot.forEach(doc => {
+                            const data = doc.data();
+                            data.id = doc.id; // Store document ID
+                            historyItems.push(data);
+                        });
+                        renderHistoryItems(historyItems);
+                    }, (error) => {
+                        console.error("Real-time history error:", error);
+                        historyGrid.innerHTML = `<div class="text-center col-span-full p-8 text-red-400">Failed to load real-time history: ${error.message}</div>`;
+                        noHistoryMessage.classList.add('hidden');
+                    });
+                    
+                    // Store unsubscribe function to clean up when navigating away
+                    window.historyUnsubscribe = unsubscribe;
+                }
+                
+                function renderHistoryItems(items) {
+                    historyGrid.innerHTML = '';
+                    
+                    if (items.length === 0) {
+                        noHistoryMessage.classList.remove('hidden');
+                    } else {
+                        noHistoryMessage.classList.add('hidden');
+                        
+                        // Items are already sorted by the query or manually sorted for localStorage
+                        items.forEach((data) => {
+                            const card = document.createElement('div');
+                            card.className = 'history-card glass-card rounded-lg overflow-hidden transition-transform duration-300 hover:scale-105';
+                            card.innerHTML = `
+                                <img src="${data.imageUrl}" alt="Generated image" class="w-full h-48 object-cover" loading="lazy">
+                                <div class="p-4">
+                                   <p class="text-gray-300 text-sm truncate" title="${data.prompt}">${data.prompt}</p>
+                                   <p class="text-xs text-purple-400 mt-1">${data.createdAt ? new Date(data.createdAt.toMillis()).toLocaleString() : 'Just now'}</p>
+                                </div>`;
+                            historyGrid.appendChild(card);
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error("Error loading history:", error);
+                historyGrid.innerHTML = `<div class="text-center col-span-full p-8 text-red-400">Failed to load history: ${error.message}</div>`;
+                noHistoryMessage.classList.add('hidden');
+            }
+        };
+        
+        // Clean up real-time listeners when navigating away from history page
+        window.cleanupHistoryListeners = () => {
+            if (window.historyUnsubscribe) {
+                window.historyUnsubscribe();
+                window.historyUnsubscribe = null;
+            }
+        };
+
+        window.loadSettings = () => {
+            const user = auth.currentUser;
+            if (user) {
+                const displayName = user.displayName || 'User';
+                const email = user.email || 'No email provided';
+                const photoURL = user.photoURL || `https://placehold.co/96x96/7c3aed/ffffff?text=${displayName.charAt(0)}`;
+
+                document.getElementById('settings-name').textContent = displayName;
+                document.getElementById('settings-email').textContent = email;
+                document.getElementById('settings-userid').textContent = user.uid;
+                document.getElementById('settings-avatar').src = photoURL;
+            }
+        };
+        
+        // --- Page Navigation ---
+        window.handleLocationChange = () => {
+            const hash = window.location.hash.replace('#', '') || 'generator';
+            // Clean up any real-time listeners before changing pages
+            if (window.cleanupHistoryListeners) {
+                window.cleanupHistoryListeners();
+            }
+            showPage(hash);
+        };
+    </script>
+    
+    <script>
+        // This script handles non-module, UI-related logic.
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize Lucide Icons
+            lucide.createIcons();
+
+            const sidebar = document.getElementById('sidebar');
+            const menuBtn = document.getElementById('menu-btn');
+            const overlay = document.getElementById('overlay');
+            const navLinks = document.querySelectorAll('#sidebar-nav .sidebar-link');
+
+            // --- Page Navigation & Mobile Sidebar ---
+            window.showPage = (pageId) => {
+                const pages = document.querySelectorAll('.page-content');
+                
+                pages.forEach(page => page.classList.remove('active'));
+                
+                // Initialize real-time data for specific pages
+                if (pageId === 'history') {
+                    window.loadHistory(); // Load history with real-time updates
+                }
+                const targetPage = document.getElementById(pageId + '-page');
+                if (targetPage) {
+                    targetPage.classList.add('active');
+                }
+
+                navLinks.forEach(link => {
+                    const isActive = link.dataset.page === pageId;
+                    link.classList.toggle('active', isActive);
+                    link.classList.toggle('text-gray-400', !isActive);
+                });
+
+                if (pageId === 'history' && typeof window.loadHistory === 'function') {
+                    window.loadHistory();
+                } else if (pageId === 'settings' && typeof window.loadSettings === 'function') {
+                    window.loadSettings();
+                }
+            }
+
+            const toggleMenu = () => {
+                sidebar.classList.toggle('-translate-x-full');
+                overlay.classList.toggle('hidden');
+            };
+
+            menuBtn.addEventListener('click', toggleMenu);
+            overlay.addEventListener('click', toggleMenu);
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const pageId = link.dataset.page;
+                    if (pageId) {
+                       window.history.pushState({page: pageId}, '', `#${pageId}`);
+                       showPage(pageId);
+                       if (window.innerWidth < 768) {
+                           toggleMenu();
+                       }
+                    }
+                });
+            });
+            
+            window.addEventListener('popstate', () => {
+                if (typeof window.handleLocationChange === 'function') {
+                    window.handleLocationChange();
+                }
+            });
+
+            // --- Generator Page Logic ---
+            const generateBtn = document.getElementById('generate-btn');
+            if (!generateBtn) return;
+
+            const promptInput = document.getElementById('prompt-input');
+            const btnText = document.getElementById('btn-text');
+            const loaderIcon = document.getElementById('loader-icon');
+            const resultImage = document.getElementById('result-image');
+            const imagePlaceholder = document.getElementById('image-placeholder');
+            const errorMessage = document.getElementById('error-message');
+            const downloadBtn = document.getElementById('download-btn');
+            const ratioSelector = document.getElementById('aspect-ratio-selector');
+            const ratioButtons = ratioSelector.querySelectorAll('.control-btn');
+            let selectedAspectRatio = '1:1';
+
+            ratioButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    ratioButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    selectedAspectRatio = button.dataset.ratio;
+                });
+            });
+
+            generateBtn.addEventListener('click', generateImage);
+
+            function setLoadingState(isLoading) {
+                generateBtn.disabled = isLoading;
+                downloadBtn.classList.add('hidden');
+                if (isLoading) {
+                    btnText.textContent = 'Generating...';
+                    loaderIcon.classList.remove('hidden');
+                    resultImage.classList.add('opacity-0');
+                    errorMessage.classList.add('hidden');
+                } else {
+                    btnText.textContent = 'Generate';
+                    loaderIcon.classList.add('hidden');
+                }
+            }
+
+            function displayError(message) {
+                errorMessage.textContent = message;
+                errorMessage.classList.remove('hidden');
+            }
+
+            async function generateImage() {
+                const prompt = promptInput.value.trim();
+                if (!prompt) {
+                    displayError('Please enter a prompt to generate an image.');
+                    return;
+                }
+                setLoadingState(true);
+                // The API key is now handled by the environment, so we don't need to fetch it from storage.
+                await generateWithGoogle(prompt);
+            }
+            
+            async function generateWithGoogle(prompt) {
+                // Using the real-time API key for image generation
+                const apiKey = realtimeApiKey; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+                // This endpoint works without Firebase authentication
+                const payload = { 
+                    instances: [{ "prompt": prompt }], 
+                    parameters: { 
+                        "sampleCount": 1,
+                        "aspectRatio": selectedAspectRatio
+                    } 
+                };
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error?.message || `Request failed with status ${response.status}`);
+                    }
+                    const result = await response.json();
+                    if (result.predictions && result.predictions[0]?.bytesBase64Encoded) {
+                        const imageUrl = `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+                        resultImage.src = imageUrl;
+                        resultImage.classList.remove('opacity-0');
+                        imagePlaceholder.style.display = 'none';
+                        downloadBtn.href = imageUrl;
+                        downloadBtn.classList.remove('hidden');
+                        if (window.saveGeneration) window.saveGeneration(prompt, imageUrl);
+                    } else {
+                        throw new Error('Image data not found in API response.');
+                    }
+                } catch (error) {
+                    console.error('Error generating image with Google AI:', error);
+                    displayError(`An error occurred: ${error.message}`);
+                    resultImage.src = '';
+                    imagePlaceholder.style.display = 'flex';
+                } finally {
+                    setLoadingState(false);
+                }
+            }
+        });
+    </script>
+
+    <!-- PayPal SDK Integration -->
+    <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD"></script>
+    <script>
+        // PayPal Integration with Secret Key
+        document.addEventListener('DOMContentLoaded', function() {
+            // Store the PayPal secret key securely (this would normally be handled server-side)
+            const paypalSecretKey = 'EEBqYyiB-OEx1r5WAQ-KqI21Zgu8y9FLmcVz5KECCuuqV4E4DF_9AFbSLky5W6_IAsU7ZVE7Ykwx3NuM';
+            
+            // Plan details
+            const plans = {
+                pro: {
+                    name: 'Pro Plan',
+                    price: '12.00',
+                    description: 'Monthly subscription to Artomind Pro Plan'
+                },
+                enterprise: {
+                    name: 'Enterprise Plan',
+                    price: '99.00',
+                    description: 'Monthly subscription to Artomind Enterprise Plan'
+                }
+            };
+            
+            // Handle Pro Plan button click
+            document.getElementById('paypal-pro-button').addEventListener('click', function(e) {
+                e.preventDefault();
+                handlePayPalCheckout('pro');
+            });
+            
+            // Handle Enterprise Plan button click
+            document.getElementById('paypal-enterprise-button').addEventListener('click', function(e) {
+                e.preventDefault();
+                handlePayPalCheckout('enterprise');
+            });
+            
+            // Function to handle PayPal checkout
+            function handlePayPalCheckout(planType) {
+                // Create modal for PayPal checkout
+                const modal = document.createElement('div');
+                modal.className = 'fixed inset-0 flex items-center justify-center z-50 bg-black/80 backdrop-blur-sm';
+                modal.innerHTML = `
+                    <div class="glass-card p-8 rounded-2xl max-w-md w-full mx-4 relative">
+                        <button id="close-modal" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                            <i data-lucide="x" class="w-6 h-6"></i>
+                        </button>
+                        <h3 class="text-2xl font-bold mb-4 text-white">Checkout - ${plans[planType].name}</h3>
+                        <p class="text-gray-300 mb-6">You're about to subscribe to our ${plans[planType].name} for $${plans[planType].price}/month.</p>
+                        <div id="paypal-button-container" class="mb-4"></div>
+                        <div class="text-center text-sm text-gray-400">
+                            <p>You can cancel your subscription at any time.</p>
+                            <p class="mt-2">By proceeding, you agree to our Terms of Service.</p>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                
+                // Initialize close button
+                const closeBtn = document.getElementById('close-modal');
+                closeBtn.addEventListener('click', function() {
+                    document.body.removeChild(modal);
+                });
+                
+                // Initialize Lucide icons in the modal
+                if (window.lucide) {
+                    lucide.createIcons();
+                }
+                
+                // Initialize PayPal buttons
+                paypal.Buttons({
+                    createOrder: function(data, actions) {
+                        // Create the order with the selected plan details
+                        return actions.order.create({
+                            purchase_units: [{
+                                description: plans[planType].description,
+                                amount: {
+                                    currency_code: 'USD',
+                                    value: plans[planType].price
+                                }
+                            }]
+                        });
+                    },
+                    onApprove: function(data, actions) {
+                        // Capture the funds from the transaction
+                        return actions.order.capture().then(function(details) {
+                            // Show success message
+                            const paypalContainer = document.getElementById('paypal-button-container');
+                            paypalContainer.innerHTML = `
+                                <div class="text-center p-4">
+                                    <div class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <i data-lucide="check" class="w-8 h-8 text-white"></i>
+                                    </div>
+                                    <h4 class="text-xl font-bold text-white mb-2">Payment Successful!</h4>
+                                    <p class="text-gray-300 mb-4">Thank you, ${details.payer.name.given_name}!</p>
+                                    <p class="text-gray-400">Your subscription has been activated.</p>
+                                </div>
+                            `;
+                            
+                            // Initialize Lucide icons in the success message
+                            if (window.lucide) {
+                                lucide.createIcons();
+                            }
+                            
+                            // Update user plan in Firebase (if authenticated)
+                            if (currentUserId) {
+                                updateUserPlan(planType);
+                            }
+                            
+                            // Close modal after 3 seconds
+                            setTimeout(function() {
+                                document.body.removeChild(modal);
+                                // Refresh the page to show updated plan
+                                window.location.reload();
+                            }, 3000);
+                        });
+                    },
+                    onError: function(err) {
+                        console.error('PayPal Error:', err);
+                        // Show error message
+                        const paypalContainer = document.getElementById('paypal-button-container');
+                        paypalContainer.innerHTML = `
+                            <div class="text-center p-4">
+                                <div class="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <i data-lucide="alert-triangle" class="w-8 h-8 text-white"></i>
+                                </div>
+                                <h4 class="text-xl font-bold text-white mb-2">Payment Failed</h4>
+                                <p class="text-gray-300 mb-4">There was an error processing your payment.</p>
+                                <button id="try-again" class="btn-glow text-white font-semibold py-2 px-4 rounded-lg">Try Again</button>
+                            </div>
+                        `;
+                        
+                        // Initialize Lucide icons in the error message
+                        if (window.lucide) {
+                            lucide.createIcons();
+                        }
+                        
+                        // Add event listener to try again button
+                        document.getElementById('try-again').addEventListener('click', function() {
+                            document.body.removeChild(modal);
+                            handlePayPalCheckout(planType);
+                        });
+                    }
+                }).render('#paypal-button-container');
+            }
+            
+            // Function to update user plan in Firebase
+            function updateUserPlan(planType) {
+                // This would normally be handled through a secure server-side function
+                // For demo purposes, we're just logging the update
+                console.log(`Updating user ${currentUserId} to ${planType} plan`);
+                
+                // Update the UI to reflect the new plan
+                const userPlanElement = document.getElementById('user-plan');
+                if (userPlanElement) {
+                    userPlanElement.textContent = planType === 'pro' ? 'Pro Plan' : 'Enterprise Plan';
+                    userPlanElement.className = 'text-sm text-purple-300';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

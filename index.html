@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artomind - AI Image Generation</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Poppins & Orbitron -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* --- Basic Setup --- */
+        html { scroll-behavior: smooth; }
+        body { 
+            background-color: #0B0B10;
+            color: #E0E0E0; 
+            font-family: 'Poppins', sans-serif; 
+        }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+
+        /* --- Hero Section Scrolling Gallery --- */
+        .hero-gallery {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1rem;
+            transform: rotate(-15deg) scale(1.4);
+            opacity: 0.15;
+            overflow: hidden;
+        }
+        .hero-gallery-col {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            animation: scroll 40s linear infinite;
+        }
+        .hero-gallery-col:nth-child(even) {
+            animation: scroll-reverse 40s linear infinite;
+        }
+        .hero-gallery-col img {
+            width: 100%;
+            border-radius: 0.5rem;
+            object-fit: cover;
+        }
+        @keyframes scroll {
+            from { transform: translateY(0); }
+            to { transform: translateY(-50%); }
+        }
+        @keyframes scroll-reverse {
+            from { transform: translateY(-50%); }
+            to { transform: translateY(0); }
+        }
+        
+        @keyframes pulse-slow {
+            0% { opacity: 0.4; }
+            50% { opacity: 0.7; }
+            100% { opacity: 0.4; }
+        }
+        
+        .animate-pulse-slow {
+            animation: pulse-slow 8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        /* --- Page & Animations --- */
+        .page {
+            display: none;
+            animation: fadeInPage 0.7s ease-in-out;
+        }
+        .page.active { display: block; }
+        @keyframes fadeInPage {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-section { 
+            opacity: 0; 
+            transform: translateY(50px); 
+            transition: opacity 1s ease-out, transform 1s ease-out; 
+        }
+        .fade-in-section.is-visible { 
+            opacity: 1; 
+            transform: translateY(0); 
+        }
+        
+        /* --- Active Nav Link --- */
+        .nav-link.active {
+            color: white;
+            font-weight: 600;
+        }
+        
+        /* --- Glassmorphism & Glow Effects --- */
+        .glass-card {
+            background: rgba(20, 20, 35, 0.5);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        .glass-card:hover {
+            border-color: rgba(173, 113, 255, 0.6);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(128, 0, 255, 0.2);
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+        .btn-glow {
+            position: relative;
+            transition: all 0.3s ease;
+            background: linear-gradient(45deg, #8a2be2, #A020F0);
+            border: 1px solid transparent;
+            overflow: hidden;
+            z-index: 1;
+            box-shadow: 0 5px 15px rgba(138, 43, 226, 0.3);
+        }
+        .btn-glow:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+            z-index: -1;
+        }
+        .btn-glow:hover:before {
+            left: 100%;
+        }
+        .btn-glow:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(193, 138, 255, 0.5);
+        }
+        
+        /* --- FAQ Accordion --- */
+        .faq-question { cursor: pointer; }
+        .faq-answer { max-height: 0; overflow: hidden; transition: max-height 0.5s ease-out; }
+
+        /* --- Platform Gallery --- */
+        .platform-gallery {
+            columns: 5 250px;
+            column-gap: 1rem;
+        }
+        .platform-gallery img {
+            width: 100%;
+            margin-bottom: 1rem;
+            border-radius: 0.5rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .platform-gallery img:hover {
+            transform: scale(1.03);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        
+        /* --- Auth Page Styles --- */
+        .auth-card {
+            background: rgba(17, 17, 26, 0.6);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .input-field {
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #8a2be2;
+            box-shadow: 0 0 15px rgba(138, 43, 226, 0.4);
+        }
+        .btn-google {
+            background-color: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        .btn-google:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        
+        <!-- HEADER -->
+        <header class="sticky top-0 z-50 bg-black/60 backdrop-blur-xl border-b border-white/10 shadow-2xl">
+            <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <a href="#home" data-page="home-page" class="page-link nav-link-logo flex items-center space-x-3 text-white text-3xl font-bold font-orbitron">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-purple-400"><path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2"/><path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2"/><path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2"/></svg>
+                    <span class="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-blue-400">Artomind</span>
+                </a>
+                <nav class="hidden md:flex items-center space-x-6">
+                    <a href="#features" data-page="features-page" class="nav-link page-link text-gray-300 hover:text-white transition-colors px-3 py-2 relative group">
+                        Features
+                        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-purple-500 transition-all duration-300 group-hover:w-full"></span>
+                    </a>
+                    <a href="#pricing" data-page="pricing-page" class="nav-link page-link text-gray-300 hover:text-white transition-colors px-3 py-2 relative group">
+                        Pricing
+                        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-purple-500 transition-all duration-300 group-hover:w-full"></span>
+                    </a>
+                    <a href="#blog" data-page="blog-page" class="nav-link page-link text-gray-300 hover:text-white transition-colors px-3 py-2 relative group">
+                        Blog
+                        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-purple-500 transition-all duration-300 group-hover:w-full"></span>
+                    </a>
+                    <a href="#faq" data-page="faq-page" class="nav-link page-link text-gray-300 hover:text-white transition-colors px-3 py-2 relative group">
+                        FAQ
+                        <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-purple-500 transition-all duration-300 group-hover:w-full"></span>
+                    </a>
+                </nav>
+                <div id="auth-buttons" class="hidden md:flex items-center space-x-4">
+                    <!-- Authentication buttons will be dynamically loaded here by JavaScript -->
+                    <a href="#login" data-page="login-page" class="page-link text-white font-medium hover:text-purple-400 transition-colors">Login</a>
+                    <a href="#signup" data-page="signup-page" class="page-link bg-purple-600 text-white font-semibold py-2 px-5 rounded-lg transition-transform hover:scale-105 hover:bg-purple-700">Sign Up</a>
+                </div>
+            </div>
+        </header>
+
+        <main id="main-content">
+            <!-- HOME PAGE -->
+            <div id="home-page" class="page active">
+                <section class="relative h-screen flex items-center justify-center text-center overflow-hidden">
+                    <div class="hero-gallery" aria-hidden="true"></div>
+                    <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-t from-[#0B0B10] via-[#0B0B10]/80 to-transparent"></div>
+                    
+                    <!-- Animated particles -->
+                    <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+                        <div class="absolute w-2 h-2 bg-purple-500 rounded-full animate-pulse" style="top: 15%; left: 10%; animation-delay: 0s; opacity: 0.6;"></div>
+                        <div class="absolute w-3 h-3 bg-blue-500 rounded-full animate-pulse" style="top: 25%; left: 20%; animation-delay: 0.5s; opacity: 0.5;"></div>
+                        <div class="absolute w-2 h-2 bg-teal-500 rounded-full animate-pulse" style="top: 35%; left: 80%; animation-delay: 1s; opacity: 0.7;"></div>
+                        <div class="absolute w-4 h-4 bg-pink-500 rounded-full animate-pulse" style="top: 65%; left: 85%; animation-delay: 1.5s; opacity: 0.4;"></div>
+                        <div class="absolute w-3 h-3 bg-indigo-500 rounded-full animate-pulse" style="top: 75%; left: 30%; animation-delay: 2s; opacity: 0.6;"></div>
+                        <div class="absolute w-2 h-2 bg-purple-500 rounded-full animate-pulse" style="top: 85%; left: 50%; animation-delay: 2.5s; opacity: 0.5;"></div>
+                    </div>
+                    
+                    <div class="relative z-10 px-6 animate__animated animate__fadeIn animate__slow">
+                        <div class="mb-4 inline-block">
+                            <span class="px-4 py-1 rounded-full bg-purple-500/20 text-purple-300 text-sm font-medium border border-purple-500/30">AI-POWERED CREATIVITY</span>
+                        </div>
+                        <h1 class="text-6xl md:text-8xl font-bold font-orbitron mb-6 text-white leading-tight" style="text-shadow: 0px 5px 30px rgba(0,0,0,0.8);">
+                            <span class="bg-clip-text text-transparent bg-gradient-to-r from-white via-purple-300 to-blue-300">Creativity Amplified</span>
+                        </h1>
+                        <p class="text-lg md:text-xl text-gray-300 max-w-2xl mx-auto mb-10">Generate production-quality assets for your creative projects with unparalleled quality, speed, and style-consistency.</p>
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                            <a href="#signup" data-page="signup-page" class="page-link btn-glow inline-block text-white font-bold py-4 px-12 rounded-lg text-lg">Create an account</a>
+                        </div>
+                    </div>
+                </section>
+                
+                <section class="py-24 bg-gradient-to-b from-black/10 to-black/30 relative overflow-hidden">
+                    <!-- Background decorative elements -->
+                    <div class="absolute top-0 left-0 w-full h-full overflow-hidden opacity-20 pointer-events-none">
+                        <div class="absolute top-10 left-10 w-64 h-64 rounded-full bg-purple-900 filter blur-3xl"></div>
+                        <div class="absolute bottom-10 right-10 w-80 h-80 rounded-full bg-blue-900 filter blur-3xl"></div>
+                    </div>
+                    
+                    <div class="container mx-auto px-6 relative z-10">
+                        <div class="text-center mb-16 fade-in-section">
+                            <span class="inline-block px-4 py-1 rounded-full bg-purple-500/20 text-purple-300 text-sm font-medium border border-purple-500/30 mb-4">SIMPLE PROCESS</span>
+                            <h2 class="text-4xl md:text-5xl font-bold font-orbitron text-white">How It Works</h2>
+                            <p class="text-lg text-gray-300 mt-4 max-w-2xl mx-auto">Create stunning art in three simple steps.</p>
+                        </div>
+                        <div class="grid md:grid-cols-3 gap-12 text-center">
+                            <div class="fade-in-section glass-card p-8 rounded-xl relative" style="transition-delay: 200ms;">
+                                <div class="absolute -top-6 -left-6 z-10">
+                                    <div class="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-purple-800 text-white font-bold shadow-lg">1</div>
+                                </div>
+                                <div class="p-6 bg-purple-500/10 border-2 border-purple-500/30 rounded-full w-24 h-24 mx-auto flex items-center justify-center mb-6">
+                                    <i data-lucide="edit" class="w-12 h-12 text-purple-400"></i>
+                                </div>
+                                <h3 class="text-2xl font-bold text-white mt-6 mb-4">Describe Your Vision</h3>
+                                <p class="text-gray-300">Use simple language to describe the image you want to create. The more detail you provide, the better the result.</p>
+                            </div>
+                            <div class="fade-in-section glass-card p-8 rounded-xl relative" style="transition-delay: 400ms;">
+                                <div class="absolute -top-6 -left-6 z-10">
+                                    <div class="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-teal-600 to-teal-800 text-white font-bold shadow-lg">2</div>
+                                </div>
+                                <div class="p-6 bg-teal-500/10 border-2 border-teal-500/30 rounded-full w-24 h-24 mx-auto flex items-center justify-center mb-6">
+                                    <i data-lucide="sparkles" class="w-12 h-12 text-teal-400"></i>
+                                </div>
+                                <h3 class="text-2xl font-bold text-white mt-6 mb-4">Generate with AI</h3>
+                                <p class="text-gray-300">Our advanced AI model will interpret your prompt and generate multiple unique images in seconds.</p>
+                            </div>
+                            <div class="fade-in-section glass-card p-8 rounded-xl relative" style="transition-delay: 600ms;">
+                                <div class="absolute -top-6 -left-6 z-10">
+                                    <div class="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-pink-600 to-pink-800 text-white font-bold shadow-lg">3</div>
+                                </div>
+                                <div class="p-6 bg-pink-500/10 border-2 border-pink-500/30 rounded-full w-24 h-24 mx-auto flex items-center justify-center mb-6">
+                                    <i data-lucide="download" class="w-12 h-12 text-pink-400"></i>
+                                </div>
+                                <h3 class="text-2xl font-bold text-white mt-6 mb-4">Refine & Download</h3>
+                                <p class="text-gray-300">Choose your favorite creation, refine it with our editing tools, and download it in high resolution.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="py-24 relative overflow-hidden">
+                    <div class="absolute -top-24 -right-24 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl"></div>
+                    <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl"></div>
+                    <div class="container mx-auto px-6 relative z-10">
+                        <div class="grid md:grid-cols-2 gap-16 items-center fade-in-section">
+                            <div class="text-left">
+                                <span class="inline-block py-1 px-3 bg-indigo-900/50 text-indigo-300 text-sm font-semibold rounded-full mb-4">AI-POWERED ARTISTRY</span>
+                                <h2 class="text-4xl md:text-5xl font-bold font-orbitron bg-gradient-to-r from-purple-400 via-pink-500 to-indigo-500 bg-clip-text text-transparent">Unleash your creativity with the power of AI.</h2>
+                                <p class="text-lg text-gray-300 mt-6 leading-relaxed">Whether you're a professional artist or a curious explorer, Artomind provides the tools to bring your imagination to life. Create compelling art and visuals in minutes.</p>
+                                <button class="btn-glow mt-8 flex items-center gap-2">
+                                    <i data-lucide="image" class="w-5 h-5"></i>
+                                    Try AI Generation
+                                </button>
+                            </div>
+                            <div class="rounded-2xl overflow-hidden shadow-2xl transform hover:scale-105 transition-transform duration-500 relative group">
+                                <div class="absolute inset-0 bg-gradient-to-tr from-purple-500/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10"></div>
+                                <img src="https://images.pexels.com/photos/18040736/pexels-photo-18040736/free-photo-of-a-woman-with-pink-hair-is-posing.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1" class="w-full h-full object-cover" alt="Woman with pink hair">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="py-24 bg-black/20 relative overflow-hidden">
+                    <div class="absolute -top-24 -left-24 w-64 h-64 bg-teal-500/20 rounded-full blur-3xl"></div>
+                    <div class="absolute -bottom-24 -right-24 w-64 h-64 bg-pink-500/20 rounded-full blur-3xl"></div>
+                    <div class="container mx-auto px-6 relative z-10">
+                        <div class="grid md:grid-cols-2 gap-16 items-center fade-in-section">
+                            <div class="order-2 md:order-1 rounded-2xl overflow-hidden shadow-2xl transform hover:scale-105 transition-transform duration-500 relative group">
+                                <div class="absolute inset-0 bg-gradient-to-bl from-teal-500/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10"></div>
+                                <img src="https://images.pexels.com/photos/15641113/pexels-photo-15641113/free-photo-of-a-woman-in-a-white-dress-and-a-gold-headdress.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1" class="w-full h-full object-cover" alt="Woman with golden headdress">
+                            </div>
+                            <div class="text-left order-1 md:order-2">
+                                <span class="inline-block py-1 px-3 bg-teal-900/50 text-teal-300 text-sm font-semibold rounded-full mb-4">STYLE CONSISTENCY</span>
+                                <h2 class="text-4xl md:text-5xl font-bold font-orbitron bg-gradient-to-r from-teal-400 via-blue-500 to-purple-500 bg-clip-text text-transparent">Create with consistency.</h2>
+                                <p class="text-lg text-gray-300 mt-6 leading-relaxed">Train your own models to generate content that matches your unique aesthetic. Perfect for artists, brands, and game developers who need a consistent style.</p>
+                                <button class="btn-glow mt-8 flex items-center gap-2">
+                                    <i data-lucide="palette" class="w-5 h-5"></i>
+                                    Explore Style Training
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <section class="py-24 relative">
+                    <div class="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-purple-900/20 to-transparent"></div>
+                    <div class="container mx-auto px-6 text-center relative z-10">
+                        <span class="inline-block py-1 px-4 bg-indigo-900/50 text-indigo-300 text-sm font-semibold rounded-full mb-6">POWERFUL TOOLS</span>
+                        <h2 class="text-4xl md:text-5xl font-bold font-orbitron mb-12 bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-transparent fade-in-section">The Artomind Toolkit</h2>
+                        <p class="text-lg text-gray-300 -mt-6 mb-16 max-w-3xl mx-auto leading-relaxed">An expanding suite of tools to power your creativity.</p>
+                        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                            <div class="glass-card p-8 rounded-2xl fade-in-section group hover:border-purple-500/50 transition-all duration-300" style="transition-delay: 200ms;">
+                                <div class="bg-purple-500/10 p-4 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6 group-hover:bg-purple-500/20 transition-all duration-300">
+                                    <i data-lucide="image" class="w-10 h-10 text-purple-400 group-hover:text-purple-300 transition-colors duration-300"></i>
+                                </div>
+                                <h3 class="text-xl font-bold text-white mb-3">Image Generation</h3>
+                                <p class="text-gray-300">Produce stunning images from text with our fine-tuned models.</p>
+                            </div>
+                            <div class="glass-card p-8 rounded-2xl fade-in-section group hover:border-teal-500/50 transition-all duration-300" style="transition-delay: 400ms;">
+                                <div class="bg-teal-500/10 p-4 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6 group-hover:bg-teal-500/20 transition-all duration-300">
+                                    <i data-lucide="pencil-ruler" class="w-10 h-10 text-teal-400 group-hover:text-teal-300 transition-colors duration-300"></i>
+                                </div>
+                                <h3 class="text-xl font-bold text-white mb-3">AI Canvas</h3>
+                                <p class="text-gray-300">Take full control of your creations with powerful editing tools.</p>
+                            </div>
+                            <div class="glass-card p-8 rounded-2xl fade-in-section group hover:border-pink-500/50 transition-all duration-300" style="transition-delay: 600ms;">
+                                <div class="bg-pink-500/10 p-4 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6 group-hover:bg-pink-500/20 transition-all duration-300">
+                                    <i data-lucide="box-select" class="w-10 h-10 text-pink-400 group-hover:text-pink-300 transition-colors duration-300"></i>
+                                </div>
+                                <h3 class="text-xl font-bold text-white mb-3">3D Textures</h3>
+                                <p class="text-gray-300">Generate seamless textures for your 3D models and games.</p>
+                            </div>
+                             <div class="glass-card p-8 rounded-2xl fade-in-section group hover:border-yellow-500/50 transition-all duration-300" style="transition-delay: 800ms;">
+                                <div class="bg-yellow-500/10 p-4 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6 group-hover:bg-yellow-500/20 transition-all duration-300">
+                                    <i data-lucide="swatch-book" class="w-10 h-10 text-yellow-400 group-hover:text-yellow-300 transition-colors duration-300"></i>
+                                </div>
+                                <h3 class="text-xl font-bold text-white mb-3">Custom Models</h3>
+                                <p class="text-gray-300">Train your own models for perfect style consistency.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="py-24 bg-black/20 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-purple-900/20 to-transparent"></div>
+                    <div class="absolute -bottom-24 right-24 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl"></div>
+                    <div class="container mx-auto px-6 text-center relative z-10">
+                        <span class="inline-block py-1 px-4 bg-indigo-900/50 text-indigo-300 text-sm font-semibold rounded-full mb-6">INSPIRATION SHOWCASE</span>
+                        <h2 class="text-4xl md:text-5xl font-bold font-orbitron mb-12 bg-gradient-to-r from-indigo-400 via-purple-500 to-pink-500 bg-clip-text text-transparent fade-in-section">Platform Gallery</h2>
+                        <p class="text-lg text-gray-300 -mt-6 mb-16 max-w-3xl mx-auto leading-relaxed">Explore the incredible artwork created by our community using Artomind's AI tools.</p>
+                        <div class="platform-gallery fade-in-section relative z-10 shadow-2xl">
+                            <img src="https://images.pexels.com/photos/15641113/pexels-photo-15641113/free-photo-of-a-woman-in-a-white-dress-and-a-gold-headdress.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/17498243/pexels-photo-17498243/free-photo-of-a-woman-with-blue-hair-and-a-jacket-on.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/16383236/pexels-photo-16383236/free-photo-of-man-in-a-futuristic-suit.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/8127035/pexels-photo-8127035.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/18040736/pexels-photo-18040736/free-photo-of-a-woman-with-pink-hair-is-posing.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/16542231/pexels-photo-16542231/free-photo-of-a-woman-with-glowing-makeup-and-a-dark-background.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/16542232/pexels-photo-16542232/free-photo-of-a-woman-with-pink-hair-and-a-cyberpunk-style.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/20358525/pexels-photo-20358525/free-photo-of-a-woman-in-a-black-dress-with-a-red-light-on-her-face.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/15292670/pexels-photo-15292670/free-photo-of-a-woman-with-her-eyes-closed.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/7319106/pexels-photo-7319106.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/16945035/pexels-photo-16945035/free-photo-of-a-woman-with-blue-hair-and-a-black-shirt.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                            <img src="https://images.pexels.com/photos/16982234/pexels-photo-16982234/free-photo-of-a-woman-with-blue-hair-and-a-black-jacket.jpeg?auto=compress&cs=tinysrgb&w=600" alt="AI art">
+                        </div>
+                    </div>
+                </section>
+                
+                <section class="py-24">
+                    <div class="container mx-auto px-6 text-center">
+                        <h2 class="text-4xl md:text-5xl font-bold font-orbitron mb-12 text-white fade-in-section">Loved by Creators Worldwide</h2>
+                        <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto fade-in-section">
+                            <div class="glass-card p-8 rounded-2xl"><p class="text-gray-300 mb-4">"Artomind has completely changed my workflow. I can prototype ideas for game assets in minutes instead of hours. The quality is simply unparalleled."</p><div class="flex items-center justify-center"><img src="https://randomuser.me/api/portraits/men/32.jpg" class="w-12 h-12 rounded-full mr-4 border-2 border-purple-400" alt="User testimonial photo"><div class="text-left"><p class="font-bold text-white">Alex Johnson</p><p class="text-sm text-gray-400">Lead Game Developer</p></div></div></div>
+                            <div class="glass-card p-8 rounded-2xl"><p class="text-gray-300 mb-4">"As a digital artist, style consistency is everything. Training a custom model on my work has been a game-changer. Artomind understands my aesthetic."</p><div class="flex items-center justify-center"><img src="https://randomuser.me/api/portraits/women/44.jpg" class="w-12 h-12 rounded-full mr-4 border-2 border-teal-400" alt="User testimonial photo"><div class="text-left"><p class="font-bold text-white">Samantha Lee</p><p class="text-sm text-gray-400">Digital Illustrator</p></div></div></div>
+                            <div class="glass-card p-8 rounded-2xl"><p class="text-gray-300 mb-4">"The speed and variety are incredible. I use it for everything from social media graphics to concept art for my films. It's an essential tool in my creative arsenal."</p><div class="flex items-center justify-center"><img src="https://randomuser.me/api/portraits/men/46.jpg" class="w-12 h-12 rounded-full mr-4 border-2 border-pink-400" alt="User testimonial photo"><div class="text-left"><p class="font-bold text-white">David Chen</p><p class="text-sm text-gray-400">Filmmaker & Marketer</p></div></div></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="py-24">
+                    <div class="container mx-auto px-6 text-center fade-in-section">
+                        <h2 class="text-4xl md:text-5xl font-bold font-orbitron text-white">Ready to Create?</h2>
+                        <p class="text-lg text-gray-400 mt-4 max-w-2xl mx-auto mb-8">Join millions of creators on Artomind. Sign up today and start bringing your imagination to life.</p>
+                        <a href="#signup" data-page="signup-page" class="page-link btn-glow inline-block text-white font-bold py-4 px-12 rounded-lg text-lg">Get Started Now</a>
+                    </div>
+                </section>
+            </div>
+
+            <!-- FEATURES PAGE -->
+            <div id="features-page" class="page">
+                <section class="py-24">
+                    <div class="container mx-auto px-6">
+                        <div class="text-center mb-20">
+                            <h1 class="text-5xl md:text-7xl font-bold font-orbitron text-white">Our Features</h1>
+                            <p class="text-lg text-gray-400 mt-4 max-w-3xl mx-auto">Discover the powerful toolset designed to amplify your creativity.</p>
+                        </div>
+                        <div class="space-y-24">
+                            <div class="grid md:grid-cols-2 gap-16 items-center fade-in-section">
+                                <div class="text-left">
+                                    <span class="text-purple-400 font-semibold">CORE FEATURE</span>
+                                    <h2 class="text-4xl font-bold font-orbitron text-white mt-2">AI Image Generation</h2>
+                                    <p class="text-lg text-gray-400 mt-4">Harness our state-of-the-art AI to transform your text prompts into stunning, high-resolution images. With a diverse range of models, you can create anything from photorealistic portraits to epic fantasy landscapes.</p>
+                                </div>
+                                <div class="rounded-2xl overflow-hidden shadow-2xl"><img src="https://images.pexels.com/photos/16542232/pexels-photo-16542232/free-photo-of-a-woman-with-pink-hair-and-a-cyberpunk-style.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1" class="w-full h-full object-cover" alt="Image Generation Showcase"></div>
+                            </div>
+                             <div class="grid md:grid-cols-2 gap-16 items-center fade-in-section">
+                                <div class="order-2 md:order-1 rounded-2xl overflow-hidden shadow-2xl"><img src="https://images.pexels.com/photos/7319106/pexels-photo-7319106.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1" class="w-full h-full object-cover" alt="AI Canvas Showcase"></div>
+                                <div class="text-left order-1 md:order-2">
+                                    <span class="text-teal-400 font-semibold">ADVANCED CONTROL</span>
+                                    <h2 class="text-4xl font-bold font-orbitron text-white mt-2">AI Canvas</h2>
+                                    <p class="text-lg text-gray-400 mt-4">Go beyond basic prompting with a complete suite of editing tools. In-paint, out-paint, and have full creative control over every pixel. The AI Canvas is your interactive workspace for refining and perfecting your images.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            
+            <!-- PRICING PAGE -->
+            <div id="pricing-page" class="page">
+                <section class="py-24">
+                    <div class="container mx-auto px-6 text-center">
+                        <h1 class="text-5xl md:text-7xl font-bold font-orbitron text-white fade-in-section">Find the Perfect Plan</h1>
+                        <p class="text-lg text-gray-400 mt-4 max-w-3xl mx-auto mb-16 fade-in-section" style="transition-delay: 200ms;">Start for free and scale up as you grow. No credit card required.</p>
+                        <div class="grid lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                            <div class="glass-card p-8 rounded-2xl fade-in-section" style="transition-delay: 400ms;"><h3 class="text-2xl font-bold mb-2 text-white">Free</h3><p class="text-5xl font-orbitron mb-4">$0<span class="text-lg font-sans text-gray-400">/mo</span></p><p class="text-gray-400 mb-6">For hobbyists and those just getting started.</p><ul class="space-y-4 text-left mb-8"><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>150 Generations / Day</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>Basic Models</li><li class="flex items-center"><i data-lucide="x" class="w-5 h-5 text-red-500 mr-2"></i>Private Generations</li></ul><a href="#signup" data-page="signup-page" class="page-link w-full inline-block bg-white text-black font-semibold py-3 px-4 rounded-lg transition-transform hover:scale-105">Get Started</a></div>
+                            <div class="glass-card p-8 rounded-2xl border-2 border-purple-500 scale-105 fade-in-section" style="transition-delay: 600ms;"><p class="absolute top-0 -translate-y-1/2 left-1/2 -translate-x-1/2 bg-purple-600 text-white px-4 py-1 rounded-full text-sm font-bold">Most Popular</p><h3 class="text-2xl font-bold mb-2 text-white">Pro</h3><p class="text-5xl font-orbitron mb-4">$12<span class="text-lg font-sans text-gray-400">/mo</span></p><p class="text-gray-400 mb-6">For professionals and power users.</p><ul class="space-y-4 text-left mb-8"><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>8,500 Generations / Month</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>All Premium Models</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>Private Generations</li></ul><a href="#signup" data-page="signup-page" class="page-link w-full inline-block btn-glow text-white font-semibold py-3 px-4 rounded-lg">Choose Pro</a></div>
+                            <div class="glass-card p-8 rounded-2xl fade-in-section" style="transition-delay: 800ms;"><h3 class="text-2xl font-bold mb-2 text-white">Enterprise</h3><p class="text-5xl font-orbitron mb-4">Custom</p><p class="text-gray-400 mb-6">For large teams and custom needs.</p><ul class="space-y-4 text-left mb-8"><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>Unlimited Generations</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>Custom Model Training</li><li class="flex items-center"><i data-lucide="check" class="w-5 h-5 text-green-500 mr-2"></i>API Access</li></ul><a href="#contact" data-page="contact-page" class="page-link w-full inline-block bg-white text-black font-semibold py-3 px-4 rounded-lg transition-transform hover:scale-105">Contact Us</a></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- BLOG PAGE -->
+            <div id="blog-page" class="page">
+                <section class="py-24">
+                    <div class="container mx-auto px-6">
+                        <div class="text-center mb-20">
+                            <h1 class="text-5xl md:text-7xl font-bold font-orbitron text-white">Artomind Blog</h1>
+                            <p class="text-lg text-gray-400 mt-4 max-w-3xl mx-auto">News, updates, and tips from the Artomind team.</p>
+                        </div>
+                        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                            <div class="glass-card rounded-2xl overflow-hidden fade-in-section">
+                                <img src="https://images.pexels.com/photos/16945035/pexels-photo-16945035/free-photo-of-a-woman-with-blue-hair-and-a-black-shirt.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1" class="w-full h-64 object-cover" alt="Blog post image">
+                                <div class="p-6">
+                                    <h3 class="text-xl font-bold text-white mb-2">Mastering Prompts: A Guide for Beginners</h3>
+                                    <p class="text-gray-400 mb-4">Learn how to write effective prompts to get the best results from our AI.</p>
+                                    <a href="#" class="font-semibold text-purple-400 hover:text-purple-300">Read More &rarr;</a>
+                                </div>
+                            </div>
+                            <div class="glass-card rounded-2xl overflow-hidden fade-in-section" style="transition-delay: 200ms;">
+                                <img src="https://images.pexels.com/photos/16982234/pexels-photo-16982234/free-photo-of-a-woman-with-blue-hair-and-a-black-jacket.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1" class="w-full h-64 object-cover" alt="Blog post image">
+                                <div class="p-6">
+                                    <h3 class="text-xl font-bold text-white mb-2">Introducing Custom Models</h3>
+                                    <p class="text-gray-400 mb-4">Discover how you can train your own AI models for consistent style.</p>
+                                    <a href="#" class="font-semibold text-purple-400 hover:text-purple-300">Read More &rarr;</a>
+                                </div>
+                            </div>
+                            <div class="glass-card rounded-2xl overflow-hidden fade-in-section" style="transition-delay: 400ms;">
+                                <img src="https://images.pexels.com/photos/8127035/pexels-photo-8127035.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1" class="w-full h-64 object-cover" alt="Blog post image">
+                                <div class="p-6">
+                                    <h3 class="text-xl font-bold text-white mb-2">Community Spotlight: Top Creations of the Month</h3>
+                                    <p class="text-gray-400 mb-4">Check out the amazing artwork created by our talented community members.</p>
+                                    <a href="#" class="font-semibold text-purple-400 hover:text-purple-300">Read More &rarr;</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- FAQ PAGE -->
+            <div id="faq-page" class="page">
+                <section class="py-24 bg-black/20">
+                    <div class="container mx-auto px-6 max-w-4xl">
+                        <h1 class="text-5xl md:text-7xl font-bold font-orbitron text-white text-center fade-in-section">Frequently Asked Questions</h1>
+                        <div class="space-y-4 fade-in-section">
+                            <div class="glass-card rounded-lg overflow-hidden">
+                                <div class="faq-question p-6 flex justify-between items-center">
+                                    <h3 class="font-semibold text-lg text-white">Who owns the images I create?</h3>
+                                    <i data-lucide="chevron-down" class="transition-transform"></i>
+                                </div>
+                                <div class="faq-answer px-6 text-gray-400"><p class="py-4">You own all the assets you create with Artomind. Whether you're on a free or paid plan, you have full commercial rights to your creations.</p></div>
+                            </div>
+                            <div class="glass-card rounded-lg overflow-hidden">
+                                <div class="faq-question p-6 flex justify-between items-center">
+                                    <h3 class="font-semibold text-lg text-white">Can I train a model on my own art style?</h3>
+                                    <i data-lucide="chevron-down" class="transition-transform"></i>
+                                </div>
+                                <div class="faq-answer px-6 text-gray-400"><p class="py-4">Absolutely! Our Pro and Enterprise plans include the ability to train custom models. Simply upload a collection of your images, and our platform will create a unique model that understands and replicates your specific aesthetic.</p></div>
+                            </div>
+                             <div class="glass-card rounded-lg overflow-hidden">
+                                <div class="faq-question p-6 flex justify-between items-center">
+                                    <h3 class="font-semibold text-lg text-white">What kind of images can I create?</h3>
+                                    <i data-lucide="chevron-down" class="transition-transform"></i>
+                                </div>
+                                <div class="faq-answer px-6 text-gray-400"><p class="py-4">You can create almost anything you can imagine! From photorealistic portraits and landscapes to fantasy art, anime characters, 3D models, and abstract designs. Our platform is designed to be versatile and adaptable to your creative needs.</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ABOUT US PAGE -->
+            <div id="about-page" class="page">
+                 <section class="py-24">
+                    <div class="container mx-auto px-6 max-w-4xl text-center">
+                        <h1 class="text-5xl md:text-7xl font-bold font-orbitron text-white fade-in-section">About Artomind</h1>
+                        <p class="text-lg text-gray-300 mt-6 max-w-3xl mx-auto fade-in-section" style="transition-delay: 200ms;">We believe creativity is a fundamental human trait. Artomind was born from a simple yet powerful idea: to make digital art creation accessible to everyone, regardless of their technical skill. Our mission is to empower the next generation of creators with state-of-the-art tools that are intuitive, powerful, and produce stunning, professional-quality results.</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- CONTACT US PAGE -->
+            <div id="contact-page" class="page">
+                 <section class="py-24">
+                    <div class="container mx-auto px-6 max-w-4xl text-center">
+                        <h1 class="text-5xl md:text-7xl font-bold font-orbitron text-white fade-in-section">Get In Touch</h1>
+                        <p class="text-lg text-gray-400 max-w-3xl mx-auto mt-4 mb-12 fade-in-section" style="transition-delay: 200ms;">Have a question, a partnership proposal, or just want to say hello? We'd love to hear from you.</p>
+                        <form class="max-w-xl mx-auto text-left space-y-6 fade-in-section" style="transition-delay: 400ms;">
+                            <input type="text" placeholder="Your Name" class="w-full p-3 bg-gray-800/50 border border-white/10 rounded-lg focus:outline-none focus:border-purple-500">
+                            <input type="email" placeholder="Your Email" class="w-full p-3 bg-gray-800/50 border border-white/10 rounded-lg focus:outline-none focus:border-purple-500">
+                            <textarea placeholder="Your Message" rows="5" class="w-full p-3 bg-gray-800/50 border border-white/10 rounded-lg focus:outline-none focus:border-purple-500"></textarea>
+                            <button type="submit" class="w-full btn-glow text-white font-semibold py-3 px-4 rounded-lg">Send Message</button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+
+            <!-- PRIVACY POLICY PAGE -->
+            <div id="privacy-page" class="page">
+                <section class="py-24">
+                    <div class="container mx-auto px-6 max-w-4xl">
+                        <h1 class="text-5xl md:text-7xl font-bold font-orbitron text-white text-center mb-12">Privacy Policy</h1>
+                        <div class="text-gray-300 space-y-4">
+                            <p>Last updated: July 27, 2025</p>
+                            <p>Your privacy is important to us. This Privacy Policy explains how we collect, use, and share information about you when you use our Service.</p>
+                            <h2 class="text-2xl font-bold text-white pt-6">1. Information We Collect</h2>
+                            <p>We collect information you provide directly to us, such as when you create an account (e.g., email address). We also collect information automatically as you use the Service, such as your generation history and usage data.</p>
+                             <h2 class="text-2xl font-bold text-white pt-6">2. How We Use Information</h2>
+                            <p>We use the information we collect to provide, maintain, and improve our Service, to communicate with you, and to protect Artomind and our users.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            
+            <!-- TERMS OF SERVICE PAGE -->
+            <div id="terms-page" class="page">
+                <section class="py-24">
+                    <div class="container mx-auto px-6 max-w-4xl">
+                        <h1 class="text-5xl md:text-7xl font-bold font-orbitron text-white text-center mb-12">Terms of Service</h1>
+                        <div class="text-gray-300 space-y-4">
+                            <p>Last updated: July 27, 2025</p>
+                            <p>Welcome to Artomind! These Terms of Service ("Terms") govern your use of the Artomind website, applications, and services (collectively, the "Service"), provided by Artomind Inc. By using the Service, you agree to these Terms.</p>
+                            <h2 class="text-2xl font-bold text-white pt-6">1. Your Account</h2>
+                            <p>You are responsible for safeguarding your account and for any activities or actions under your account. You must notify us immediately upon becoming aware of any breach of security or unauthorized use of your account.</p>
+                             <h2 class="text-2xl font-bold text-white pt-6">2. Content</h2>
+                            <p>You retain ownership of the content you create using our Service ("User Content"). By creating content, you grant Artomind a worldwide, non-exclusive, royalty-free license to use, reproduce, and display such content in connection with providing the Service.</p>
+                             <h2 class="text-2xl font-bold text-white pt-6">3. Prohibited Use</h2>
+                            <p>You agree not to use the Service to create any material that is unlawful, harmful, defamatory, obscene, or otherwise objectionable. We reserve the right to terminate accounts that violate these terms.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- LOGIN PAGE -->
+            <div id="login-page" class="page">
+                <section class="py-24 flex items-center justify-center min-h-screen relative overflow-hidden">
+                    <div class="absolute -top-24 -left-24 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl"></div>
+                    <div class="absolute -bottom-24 -right-24 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl"></div>
+                    
+                    <div class="auth-card p-10 rounded-2xl shadow-2xl w-full max-w-md text-center relative z-10 border border-white/5">
+                        <div class="absolute top-0 right-0 -mt-4 -mr-4 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-full p-2 shadow-lg">
+                            <i data-lucide="lock" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <h2 class="text-4xl font-bold font-orbitron bg-gradient-to-r from-purple-400 to-indigo-500 bg-clip-text text-transparent mb-2">Welcome Back</h2>
+                        <p class="text-gray-400 mb-8">Sign in to continue your creative journey</p>
+                        
+                        <form id="login-form" class="space-y-6">
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i data-lucide="mail" class="w-5 h-5 text-gray-500"></i>
+                                </div>
+                                <input type="email" id="login-email" placeholder="Email Address" class="input-field w-full p-3 pl-10 rounded-lg text-gray-200 bg-gray-800/50" required>
+                            </div>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i data-lucide="key" class="w-5 h-5 text-gray-500"></i>
+                                </div>
+                                <input type="password" id="login-password" placeholder="Password" class="input-field w-full p-3 pl-10 rounded-lg text-gray-200 bg-gray-800/50" required>
+                            </div>
+                            <div class="flex justify-between items-center text-sm">
+                                <label class="flex items-center text-gray-400">
+                                    <input type="checkbox" class="mr-2 h-4 w-4 rounded bg-gray-800 border-gray-700">
+                                    Remember me
+                                </label>
+                                <a href="#" class="text-purple-400 hover:text-purple-300 transition-colors">Forgot password?</a>
+                            </div>
+                            <button type="submit" class="btn-glow w-full text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center">
+                                <i data-lucide="log-in" class="w-5 h-5 mr-2"></i>
+                                Login
+                            </button>
+                            <p class="text-gray-400 text-sm">Don't have an account? <a href="#signup" data-page="signup-page" class="page-link text-purple-400 hover:text-purple-300 transition-colors font-medium">Sign Up</a></p>
+                            <div class="relative flex items-center justify-center py-4">
+                                <div class="flex-grow border-t border-gray-700"></div>
+                                <span class="flex-shrink mx-4 text-gray-500">OR</span>
+                                <div class="flex-grow border-t border-gray-700"></div>
+                            </div>
+                            <button type="button" id="google-login-button" class="w-full flex items-center justify-center space-x-2 py-3 px-4 rounded-lg text-gray-800 bg-white hover:bg-gray-100 transition-all duration-300 shadow-md border border-gray-200 group">
+                                <img src="https://www.svgrepo.com/show/355037/google.svg" alt="Google icon" class="w-5 h-5 group-hover:scale-110 transition-transform duration-300">
+                                <span class="font-medium">Continue with Google</span>
+                            </button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+
+            <!-- SIGN UP PAGE -->
+            <div id="signup-page" class="page">
+                <section class="py-24 flex items-center justify-center min-h-screen relative overflow-hidden">
+                    <div class="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl"></div>
+                    <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl"></div>
+                    
+                    <div class="auth-card p-10 rounded-2xl shadow-2xl w-full max-w-md text-center relative z-10 border border-white/5">
+                        <div class="absolute top-0 right-0 -mt-4 -mr-4 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full p-2 shadow-lg">
+                            <i data-lucide="user-plus" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <h2 class="text-4xl font-bold font-orbitron bg-gradient-to-r from-indigo-400 to-purple-500 bg-clip-text text-transparent mb-2">Join Artomind</h2>
+                        <p class="text-gray-400 mb-8">Create an account to start your creative journey</p>
+                        
+                        <form id="signup-form" class="space-y-6">
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i data-lucide="user" class="w-5 h-5 text-gray-500"></i>
+                                </div>
+                                <input type="text" id="signup-name" placeholder="Full Name" class="input-field w-full p-3 pl-10 rounded-lg text-gray-200 bg-gray-800/50" required>
+                            </div>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i data-lucide="mail" class="w-5 h-5 text-gray-500"></i>
+                                </div>
+                                <input type="email" id="signup-email" placeholder="Email Address" class="input-field w-full p-3 pl-10 rounded-lg text-gray-200 bg-gray-800/50" required>
+                            </div>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i data-lucide="key" class="w-5 h-5 text-gray-500"></i>
+                                </div>
+                                <input type="password" id="signup-password" placeholder="Password" class="input-field w-full p-3 pl-10 rounded-lg text-gray-200 bg-gray-800/50" required>
+                            </div>
+                            <div class="flex items-start text-sm">
+                                <input type="checkbox" id="terms" class="mt-1 mr-2 h-4 w-4 rounded bg-gray-800 border-gray-700">
+                                <label for="terms" class="text-gray-400">I agree to the <a href="#terms" data-page="terms-page" class="page-link text-purple-400 hover:text-purple-300 transition-colors">Terms of Service</a> and <a href="#privacy" data-page="privacy-page" class="page-link text-purple-400 hover:text-purple-300 transition-colors">Privacy Policy</a></label>
+                            </div>
+                            <button type="submit" class="btn-glow w-full text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center">
+                                <i data-lucide="user-plus" class="w-5 h-5 mr-2"></i>
+                                Create Account
+                            </button>
+                            <p class="text-gray-400 text-sm">Already have an account? <a href="#login" data-page="login-page" class="page-link text-purple-400 hover:text-purple-300 transition-colors font-medium">Login</a></p>
+                            <div class="relative flex items-center justify-center py-4">
+                                <div class="flex-grow border-t border-gray-700"></div>
+                                <span class="flex-shrink mx-4 text-gray-500">OR</span>
+                                <div class="flex-grow border-t border-gray-700"></div>
+                            </div>
+                            <button type="button" id="google-signup-button" class="w-full flex items-center justify-center space-x-2 py-3 px-4 rounded-lg text-gray-800 bg-white hover:bg-gray-100 transition-all duration-300 shadow-md border border-gray-200 group">
+                                <img src="https://www.svgrepo.com/show/355037/google.svg" alt="Google icon" class="w-5 h-5 group-hover:scale-110 transition-transform duration-300">
+                                <span class="font-medium">Continue with Google</span>
+                            </button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="bg-gradient-to-b from-black/60 to-black/80 border-t border-white/10 relative overflow-hidden">
+            <!-- Enhanced decorative elements -->
+            <div class="absolute top-0 left-1/4 w-64 h-64 bg-purple-600/10 rounded-full blur-3xl animate-pulse-slow"></div>
+            <div class="absolute bottom-0 right-1/4 w-72 h-72 bg-indigo-600/10 rounded-full blur-3xl animate-pulse-slow" style="animation-delay: 1s;"></div>
+            <div class="absolute top-1/3 right-1/3 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl animate-pulse-slow" style="animation-delay: 2s;"></div>
+            
+            <div class="container mx-auto px-6 py-16 relative z-10">
+                <!-- Newsletter and community section with enhanced design -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-12 text-left">
+                    <div class="col-span-full lg:col-span-2 glass-card p-8 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 hover:border-purple-500/30 transition-all duration-500 shadow-xl hover:shadow-purple-500/10">
+                        <div class="inline-block px-3 py-1 rounded-full bg-gradient-to-r from-purple-900/50 to-indigo-900/50 border border-purple-500/30 text-purple-300 text-xs font-semibold mb-4 tracking-wider transform hover:scale-105 transition-transform duration-300">JOIN OUR COMMUNITY</div>
+                        <h4 class="font-bold tracking-wider uppercase text-white mb-3 text-xl bg-clip-text text-transparent bg-gradient-to-r from-white via-purple-300 to-indigo-300">Stay up to date</h4>
+                        <p class="text-gray-300 mb-6">Get the latest news, feature updates, and inspiration from the Artomind team.</p>
+                        <div class="flex glass-card p-1 rounded-lg bg-white/5 backdrop-blur-sm border border-white/10 shadow-xl">
+                            <input type="email" placeholder="Enter your email" class="w-full p-3 rounded-l-md bg-transparent border-0 focus:outline-none text-white placeholder:text-gray-400">
+                            <button class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold px-6 py-3 rounded-md hover:shadow-lg hover:shadow-purple-500/20 transition-all duration-300 transform hover:translate-y-[-2px]">Subscribe</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Footer navigation with enhanced styling -->
+                    <div class="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="glass-card p-6 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10 hover:border-purple-500/30 transition-all duration-300 hover:transform hover:scale-105 hover:shadow-lg hover:shadow-purple-500/10">
+                            <h4 class="font-bold tracking-wider uppercase text-white mb-4 flex items-center">
+                                <i data-lucide="zap" class="w-5 h-5 mr-2 text-purple-400"></i>
+                                <span class="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-indigo-400">Product</span>
+                            </h4>
+                            <nav class="flex flex-col space-y-3">
+                                <a href="#features" data-page="features-page" class="page-link text-gray-300 hover:text-purple-400 transition-colors flex items-center group">
+                                    <i data-lucide="zap" class="w-4 h-4 mr-2 text-purple-400 group-hover:scale-110 transition-transform"></i>
+                                    <span class="group-hover:translate-x-1 transition-transform">Features</span>
+                                </a>
+                                <a href="#pricing" data-page="pricing-page" class="page-link text-gray-300 hover:text-purple-400 transition-colors flex items-center group">
+                                    <i data-lucide="tag" class="w-4 h-4 mr-2 text-purple-400 group-hover:scale-110 transition-transform"></i>
+                                    <span class="group-hover:translate-x-1 transition-transform">Pricing</span>
+                                </a>
+                            </nav>
+                        </div>
+                        <div class="glass-card p-6 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10 hover:border-purple-500/30 transition-all duration-300 hover:transform hover:scale-105 hover:shadow-lg hover:shadow-purple-500/10">
+                            <h4 class="font-bold tracking-wider uppercase text-white mb-4 flex items-center">
+                                <i data-lucide="users" class="w-5 h-5 mr-2 text-purple-400"></i>
+                                <span class="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-indigo-400">Company</span>
+                            </h4>
+                            <nav class="flex flex-col space-y-3">
+                                <a href="#about" data-page="about-page" class="page-link text-gray-300 hover:text-purple-400 transition-colors flex items-center group">
+                                    <i data-lucide="users" class="w-4 h-4 mr-2 text-purple-400 group-hover:scale-110 transition-transform"></i>
+                                    <span class="group-hover:translate-x-1 transition-transform">About Us</span>
+                                </a>
+                                <a href="#contact" data-page="contact-page" class="page-link text-gray-300 hover:text-purple-400 transition-colors flex items-center group">
+                                    <i data-lucide="mail" class="w-4 h-4 mr-2 text-purple-400 group-hover:scale-110 transition-transform"></i>
+                                    <span class="group-hover:translate-x-1 transition-transform">Contact Us</span>
+                                </a>
+                                <a href="#blog" data-page="blog-page" class="page-link text-gray-300 hover:text-purple-400 transition-colors flex items-center group">
+                                    <i data-lucide="book-open" class="w-4 h-4 mr-2 text-purple-400 group-hover:scale-110 transition-transform"></i>
+                                    <span class="group-hover:translate-x-1 transition-transform">Blog</span>
+                                </a>
+                            </nav>
+                        </div>
+                        <div class="glass-card p-6 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10 hover:border-purple-500/30 transition-all duration-300 hover:transform hover:scale-105 hover:shadow-lg hover:shadow-purple-500/10">
+                            <h4 class="font-bold tracking-wider uppercase text-white mb-4 flex items-center">
+                                <i data-lucide="shield" class="w-5 h-5 mr-2 text-purple-400"></i>
+                                <span class="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-indigo-400">Legal</span>
+                            </h4>
+                            <nav class="flex flex-col space-y-3">
+                                <a href="#privacy" data-page="privacy-page" class="page-link text-gray-300 hover:text-purple-400 transition-colors flex items-center group">
+                                    <i data-lucide="shield" class="w-4 h-4 mr-2 text-purple-400 group-hover:scale-110 transition-transform"></i>
+                                    <span class="group-hover:translate-x-1 transition-transform">Privacy Policy</span>
+                                </a>
+                                <a href="#terms" data-page="terms-page" class="page-link text-gray-300 hover:text-purple-400 transition-colors flex items-center group">
+                                    <i data-lucide="file-text" class="w-4 h-4 mr-2 text-purple-400 group-hover:scale-110 transition-transform"></i>
+                                    <span class="group-hover:translate-x-1 transition-transform">Terms of Service</span>
+                                </a>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Enhanced footer bottom section -->
+                <div class="mt-12 pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center">
+                    <a href="#home" data-page="home-page" class="page-link nav-link-logo flex items-center space-x-3 text-white text-2xl font-bold font-orbitron mb-4 md:mb-0 hover:scale-105 transition-transform duration-300">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-purple-400"><path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2"/><path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2"/><path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2"/></svg>
+                        <span class="bg-gradient-to-r from-purple-400 to-indigo-500 bg-clip-text text-transparent">Artomind</span>
+                    </a>
+                    <p class="text-gray-400 text-sm my-4 md:my-0">&copy; 2025 Artomind. All Rights Reserved.</p>
+                    <div class="flex space-x-4">
+                        <a href="#" aria-label="Twitter" class="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-white/10 text-gray-400 hover:text-purple-400 hover:border-purple-400/50 hover:bg-purple-500/20 transition-all duration-300 group">
+                            <i data-lucide="twitter" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                        </a>
+                        <a href="#" aria-label="Instagram" class="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-white/10 text-gray-400 hover:text-purple-400 hover:border-purple-400/50 hover:bg-purple-500/20 transition-all duration-300 group">
+                            <i data-lucide="instagram" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                        </a>
+                        <a href="#" aria-label="Discord" class="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-white/10 text-gray-400 hover:text-purple-400 hover:border-purple-400/50 hover:bg-purple-500/20 transition-all duration-300 group">
+                            <i data-lucide="message-square" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                        </a>
+                        <a href="#" aria-label="GitHub" class="w-10 h-10 rounded-full flex items-center justify-center bg-gradient-to-br from-purple-500/20 to-indigo-500/20 border border-white/10 text-gray-400 hover:text-purple-400 hover:border-purple-400/50 hover:bg-purple-500/20 transition-all duration-300 group">
+                            <i data-lucide="github" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global Firebase variables
+        let app;
+        let db;
+        let auth;
+        let userId;
+
+        // Firebase configuration (This should be replaced with your actual Firebase project config)
+        // Aap ko yeh values apne Firebase project settings se leni hain.
+        const firebaseConfig = {
+            apiKey: "AIzaSyDon-oq9ABaUI9DQlfCqxj16VRynD196jY", // Provided API Key
+            authDomain: "saad-7583c.firebaseapp.com", 
+            projectId: "saad-7583c", 
+            storageBucket: "saad-7583c.appspot.com", 
+            messagingSenderId: "866636864350", 
+            appId: "1:866636864350:web:d7e6f8g9h0i1j2k3l4m5n6" 
+        };
+
+        // Initialize Firebase
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // Function to handle page link clicks
+        function handlePageLinkClick(e) {
+            e.preventDefault();
+            const pageId = this.dataset.page;
+            if (window.showPage) { // Check if showPage is defined
+                window.showPage(pageId);
+                history.pushState({page: pageId}, '', `#${pageId.replace('-page', '')}`);
+            }
+        }
+
+        // Listen for authentication state changes
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // User is signed in, REDIRECT TO DASHBOARD
+                console.log("User is signed in, redirecting to dashboard...");
+                window.location.href = 'dashboard.html';
+            } else {
+                // No user is signed in
+                const authButtonsDiv = document.getElementById('auth-buttons');
+                userId = null;
+                console.log("No user is signed in.");
+                authButtonsDiv.innerHTML = `
+                    <a href="#login" data-page="login-page" class="page-link text-white font-medium hover:text-purple-400 transition-colors">Login</a>
+                    <a href="#signup" data-page="signup-page" class="page-link bg-purple-600 text-white font-semibold py-2 px-5 rounded-lg transition-transform hover:scale-105 hover:bg-purple-700">Sign Up</a>
+                `;
+                // Re-attach event listeners for login/signup links if they are re-rendered
+                document.querySelectorAll('a[data-page="login-page"], a[data-page="signup-page"]').forEach(link => {
+                    link.removeEventListener('click', handlePageLinkClick); // Remove old listener if exists
+                    link.addEventListener('click', handlePageLinkClick); // Add new listener
+                });
+            }
+        });
+
+        // --- Google Sign-In Function ---
+        window.handleGoogleLogin = async () => {
+            const provider = new GoogleAuthProvider();
+            try {
+                await signInWithPopup(auth, provider);
+                // onAuthStateChanged will handle the redirect
+            } catch (error) {
+                console.error("Google sign-in error:", error); 
+                alert(`Login failed: ${error.message}`);
+            }
+        };
+
+        // --- Email/Password Login Function ---
+        window.handleEmailLogin = async (email, password) => {
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                // onAuthStateChanged will handle the redirect
+            } catch (error) {
+                console.error("Email login error:", error);
+                alert(`Login failed: ${error.message}`);
+            }
+        };
+
+        // --- Email/Password Sign Up Function ---
+        window.handleEmailSignUp = async (email, password) => {
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                // onAuthStateChanged will handle the redirect
+            } catch (error) {
+                console.error("Email sign up error:", error);
+                alert(`Sign up failed: ${error.message}`);
+            }
+        };
+
+        // --- Logout Function ---
+        window.handleLogout = async () => {
+            try {
+                await signOut(auth);
+                // onAuthStateChanged will handle UI update
+            } catch (error) {
+                console.error("Logout error:", error); 
+                alert(`Logout failed: ${error.message}`);
+            }
+        };
+
+        // Make showPage globally accessible
+        window.showPage = (pageId) => {
+            const pages = document.querySelectorAll('.page');
+            const navLinks = document.querySelectorAll('.nav-link'); // Select only main nav links
+            
+            // Default to home-page if pageId is not provided or invalid
+            pageId = pageId && document.getElementById(pageId) ? pageId : 'home-page'; 
+            pages.forEach(page => page.classList.toggle('active', page.id === pageId));
+            navLinks.forEach(link => link.classList.toggle('active', link.dataset.page === pageId));
+            
+            // Handle active state for login/signup links separately if they are not part of main navLinks
+            document.querySelectorAll('a[data-page="login-page"], a[data-page="signup-page"]').forEach(link => {
+                link.classList.toggle('active', link.dataset.page === pageId);
+            });
+            window.scrollTo(0, 0);
+        };
+    </script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            // Function to handle page link clicks
+            function handlePageLinkClick(e) {
+                e.preventDefault();
+                const pageId = this.dataset.page;
+                if (window.showPage) { // Check if showPage is defined
+                    window.showPage(pageId);
+                    history.pushState({page: pageId}, '', `#${pageId.replace('-page', '')}`);
+                }
+            }
+
+            const allPageLinks = document.querySelectorAll('.page-link'); 
+            allPageLinks.forEach(link => {
+                link.addEventListener('click', handlePageLinkClick);
+            });
+
+            window.addEventListener('popstate', (e) => {
+                const pageId = (e.state && e.state.page) ? e.state.page : (location.hash.substring(1) + '-page' || 'home-page');
+                if (window.showPage) {
+                    window.showPage(pageId);
+                }
+            });
+
+            // Set initial page based on URL hash or default to home
+            const initialPageId = location.hash ? location.hash.substring(1) + '-page' : 'home-page';
+            if (window.showPage) {
+                window.showPage(initialPageId);
+            }
+
+            // --- Hero Scrolling Gallery ---
+            const galleryContainer = document.querySelector('.hero-gallery');
+            if (galleryContainer) {
+                const images = [
+                    'https://images.pexels.com/photos/15641113/pexels-photo-15641113/free-photo-of-a-woman-in-a-white-dress-and-a-gold-headdress.jpeg?auto=compress&cs=tinysrgb&w=600',
+                    'https://images.pexels.com/photos/17498243/pexels-photo-17498243/free-photo-of-a-woman-with-blue-hair-and-a-jacket-on.jpeg?auto=compress&cs=tinysrgb&w=600',
+                    'https://images.pexels.com/photos/16383236/pexels-photo-16383236/free-photo-of-man-in-a-futuristic-suit.jpeg?auto=compress&cs=tinysrgb&w=600',
+                    'https://images.pexels.com/photos/8127035/pexels-photo-8127035.jpeg?auto=compress&cs=tinysrgb&w=600',
+                    'https://images.pexels.com/photos/18040736/pexels-photo-18040736/free-photo-of-a-woman-with-pink-hair-is-posing.jpeg?auto=compress&cs=tinysrgb&w=600',
+                    'https://images.pexels.com/photos/16542231/pexels-photo-16542231/free-photo-of-a-woman-with-glowing-makeup-and-a-dark-background.jpeg?auto=compress&cs=tinysrgb&w=600',
+                    'https://images.pexels.com/photos/16542232/pexels-photo-16542232/free-photo-of-a-woman-with-pink-hair-and-a-cyberpunk-style.jpeg?auto=compress&cs=tinysrgb&w=600'
+                ];
+                
+                let imageIndex = 0;
+                for (let i = 0; i < 7; i++) {
+                    const col = document.createElement('div');
+                    col.className = 'hero-gallery-col';
+                    for (let j = 0; j < 10; j++) {
+                        const img = document.createElement('img');
+                        img.src = images[imageIndex % images.length];
+                        col.appendChild(img);
+                        imageIndex++;
+                    }
+                    for (let j = 0; j < 10; j++) {
+                        const img = document.createElement('img');
+                        img.src = images[imageIndex % images.length];
+                        col.appendChild(img);
+                        imageIndex++;
+                    }
+                    galleryContainer.appendChild(col);
+                }
+            }
+
+            // --- Scroll Animation Logic ---
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('.fade-in-section').forEach(section => {
+                observer.observe(section);
+            });
+            
+            // --- FAQ Accordion ---
+            const faqPage = document.querySelector('#faq-page');
+            if(faqPage){
+                faqPage.addEventListener('click', function(e) {
+                    const question = e.target.closest('.faq-question');
+                    if (!question) return;
+
+                    const answer = question.nextElementSibling;
+                    const icon = question.querySelector('i');
+                    const isOpen = answer.style.maxHeight && answer.style.maxHeight !== '0px';
+
+                    faqPage.querySelectorAll('.faq-answer').forEach(ans => {
+                        if (ans !== answer) {
+                            ans.style.maxHeight = '0';
+                            ans.previousElementSibling.querySelector('i').style.transform = 'rotate(0deg)';
+                        }
+                    });
+
+                    if (!isOpen) {
+                        answer.style.maxHeight = answer.scrollHeight + 'px';
+                        icon.style.transform = 'rotate(180deg)';
+                    } else {
+                        answer.style.maxHeight = '0';
+                        icon.style.transform = 'rotate(0deg)';
+                    }
+                });
+            }
+
+            // Attach Google login listener after DOM is ready
+            const googleLoginButton = document.getElementById('google-login-button');
+            if (googleLoginButton) {
+                googleLoginButton.addEventListener('click', window.handleGoogleLogin);
+            }
+            const googleSignupButton = document.getElementById('google-signup-button');
+            if (googleSignupButton) {
+                googleSignupButton.addEventListener('click', window.handleGoogleLogin);
+            }
+
+            // Attach Email/Password form submission listeners
+            const loginForm = document.getElementById('login-form');
+            if (loginForm) {
+                loginForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const email = document.getElementById('login-email').value;
+                    const password = document.getElementById('login-password').value;
+                    window.handleEmailLogin(email, password);
+                });
+            }
+
+            const signupForm = document.getElementById('signup-form');
+            if (signupForm) {
+                signupForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const name = document.getElementById('signup-name').value; // Currently not used by Firebase auth directly
+                    const email = document.getElementById('signup-email').value;
+                    const password = document.getElementById('signup-password').value;
+                    window.handleEmailSignUp(email, password);
+                });
+            }
+        });
+    </script>
+</body>
+</ht
